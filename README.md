@@ -12,6 +12,7 @@ Python 3.11 or newer is supported. There are no third-party runtime dependencies
 - `headers FILE`: Flag absent security headers in a saved response header block. This is a checklist, not a security verdict.
 - `sentinel FILE`: Tally the `level` field and malformed lines in a JSON Lines export.
 - `inventory BEFORE AFTER`: Compare JSON exports keyed by asset ID.
+- `recon BASELINE OBSERVED`: Review gaps between the asset register and a saved observation export.
 - `report FILE`: Summarize the `severity` field in a JSON array of findings.
 - `evidence create` / `evidence verify`: Manage hashes for collected evidence. Requires POSIX directory-relative and no-follow file operations.
 
@@ -35,6 +36,30 @@ The picker enables detailed analysis automatically. Scripts can opt in with
 
 Saved headers and each JSON input for `report` or `inventory` are limited to
 16 MiB. These commands do not fetch URLs or contact targets.
+
+### Offline asset reconnaissance
+
+```sh
+python -m orionsec recon register.json observed.json --detail
+```
+
+Use stable asset IDs shared by the two exports. Each input is a UTF-8 JSON
+object of at most 16 MiB. For example, a register entry could be
+`{"server-01":{"owner":"infra","approved":true}}` and an observation
+`{"server-01":{"ip":"192.0.2.10"}}`. Use already collected asset or DHCP/IPAM
+exports; Orion does not discover hosts or look up these addresses.
+
+Reports distinguish unregistered IDs, registered but unobserved IDs, and
+observed assets explicitly marked not approved. `--detail` adds missing owners,
+unknown approvals, invalid addresses, and IDs sharing a normalized IP address.
+Shared addresses and missing observations are prompts for review, not evidence
+of intrusion. Results contain asset IDs, not raw IPs or owner values, so use
+opaque IDs where possible. Exit 0 means analysis completed; it does not mean
+the inventory has no gaps. Exit 2 means input could not be processed.
+
+Design references: [CIS Controls v8.1, Control 1](https://www.cisecurity.org/controls/cis-controls-navigator)
+and [NIST CSF 2.0, Asset Management](https://doi.org/10.6028/NIST.CSWP.29).
+These references inform the checks; the tool does not certify compliance.
 
 A self-developed collection of tools for OSINT, Reconnaissance, Exploitation, Defense, Reporting, Networking, Cryptography and Web Application Exploits. Each tool is aimed to be comprehensive and is being activity developed.
 

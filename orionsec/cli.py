@@ -5,6 +5,7 @@ import os
 import sys
 
 from . import offline as orion_offline
+from .recon import orion_recon
 
 # Each argument specifies its CLI spelling, its prompt, and whether it is optional.
 _ORION_CATALOG = {
@@ -20,6 +21,8 @@ _ORION_CATALOG = {
                (('file', 'Findings JSON path', False),)),
     'inventory': ('Compare two asset inventories', orion_offline.orion_inventory,
                   (('before', 'Before export path', False), ('after', 'After export path', False))),
+    'recon': ('Reconcile an asset register with a saved observation export', orion_recon,
+              (('baseline', 'Asset register path', False), ('observed', 'Observation export path', False))),
 }
 
 
