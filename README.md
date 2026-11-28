@@ -20,6 +20,22 @@ For scriptable JSON output, run a command directly, e.g.
 read only operator-supplied input. They do not scan hosts, run attacks, or send
 data anywhere. The historical roadmap below is not a list of shipped commands.
 
+### Detailed analysis
+
+The picker enables detailed analysis automatically. Scripts can opt in with
+`--detail`; running without it preserves the original output and exit codes.
+
+- `hash FILE --detail`: Reports the algorithm and byte count alongside the digest. Optional `--expect SHA256` returns exit code 1 on a mismatch. Hashes stream through a reusable 1 MiB buffer.
+- `cidr NETWORK [ADDRESS] --detail`: Shows the prefix, netmask, and conventional host range. Point-to-point and single-address prefixes include all their addresses. The tool uses arithmetic rather than enumerating hosts; it does not account for cloud-provider reservations.
+- `headers FILE --detail`: Reviews the first saved HTTP response header block. Counts selected headers and checks `nosniff`; other header values are not validated. Also counts missing `Secure`, `HttpOnly`, and `SameSite` attributes without outputting cookie contents. Treat these as review prompts, not proof of a vulnerability.
+- `sentinel FILE --detail`: Streams a UTF-8 JSON Lines export, normalizes `warn`, `err`, and `fatal` in the detail results, and reports the first 20 malformed line numbers without printing log entries. Each line is capped at 1 MiB.
+- `inventory BEFORE AFTER --detail`: Reports counts and changed top-level field names for modified assets, not the field values. Input example: `{"asset-1":{"zone":"test"}}`.
+- `report FILE --detail`: Counts status and highlights `high` or `critical` findings marked `open` or `in_progress`. Input example: `[{"severity":"high","status":"open"}]`. It summarizes supplied labels rather than assigning severity itself.
+- `evidence verify DIRECTORY MANIFEST --detail`: Emits JSON counts and per-file outcomes (`ok`, `changed`, `missing`, or `unreadable or unsafe`). It checks each listed artifact once and does not change the manifest format. Exit code 1 still means one or more artifacts failed verification.
+
+Saved headers and each JSON input for `report` or `inventory` are limited to
+16 MiB. These commands do not fetch URLs or contact targets.
+
 A self-developed collection of tools for OSINT, Reconnaissance, Exploitation, Defense, Reporting, Networking, Cryptography and Web Application Exploits. Each tool is aimed to be comprehensive and is being activity developed.
 
 This suite of tools is ideal for penetration testers, ethical hackers, and cybersecurity professionals aiming to secure their networks, identify vulnerabilities, and enhance the overall security posture of their systems.

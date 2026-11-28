@@ -36,6 +36,7 @@ def _orion_parser():
     orion_subcommands.add_parser('evidence', help='Create or verify an evidence manifest (supported POSIX systems)')
     for orion_name, (orion_label, _, orion_fields) in _ORION_CATALOG.items():
         orion_command = orion_subcommands.add_parser(orion_name, help=orion_label, description=orion_label)
+        orion_command.add_argument('--detail', action='store_true', help='Include detailed analysis')
         for orion_flag, orion_prompt, orion_optional in orion_fields:
             if orion_optional and not orion_flag.startswith('--'):
                 orion_command.add_argument(orion_flag, help=orion_prompt, nargs='?')
@@ -90,7 +91,7 @@ def _orion_menu(orion_parser):
                     print('At least one artifact is required.', file=sys.stderr)
                     continue
             try:
-                _orion_evidence(orion_args)
+                _orion_evidence(orion_args if orion_action == 'create' else [*orion_args, '--detail'])
             except SystemExit:
                 pass
             continue
@@ -101,7 +102,7 @@ def _orion_menu(orion_parser):
                 continue
             orion_args.append(f'{orion_flag}={orion_value}' if orion_flag.startswith('--') else orion_value)
         try:
-            _orion_dispatch(orion_parser.parse_args(orion_args))
+            _orion_dispatch(orion_parser.parse_args([*orion_args, '--detail']))
         except SystemExit:
             continue  # argparse reports invalid input without ending the menu.
 
@@ -110,7 +111,8 @@ def _orion_dispatch(orion_args):
     _, orion_handler, orion_fields = _ORION_CATALOG[orion_args.command]
     try:
         orion_result, orion_status = orion_handler(*(getattr(orion_args, orion_flag.lstrip('-'))
-                                                     for orion_flag, _, _ in orion_fields))
+                                                     for orion_flag, _, _ in orion_fields),
+                                                   orion_detail=orion_args.detail)
     except (OSError, ValueError, RecursionError) as orion_error:
         print(f'Orion error: {str(orion_error)!r}', file=sys.stderr)
         return 2
