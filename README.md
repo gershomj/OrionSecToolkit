@@ -4,7 +4,7 @@
 
 From the repository root, run `python -m orionsec menu`. On systems where
 Python is named `python3`, use `python3`; on Windows, `py -3` also works.
-Python 3.9 or newer is required. There are no third-party runtime dependencies.
+Python 3.11 or newer is supported. There are no third-party runtime dependencies.
 
 - `list`: Show commands and platform availability.
 - `hash FILE [--expect SHA256]`: Calculate or verify a file checksum.
