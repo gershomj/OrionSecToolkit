@@ -9,6 +9,30 @@ Below is a breakdown of the tools that will be available in the OrionSecToolkit.
 
 ---
 
+## Orion Evidence
+
+Create a local JSON manifest for incident logs, exported audit reports, or
+screenshots you have already collected. The manifest includes the file names,
+byte counts, SHA-256 hashes, and creation time. Verification detects changes
+or missing files without modifying the originals. No network requests,
+artifact contents in the manifest, or external dependencies.
+
+From the repo root on Linux, with Python 3.9 or later:
+
+```sh
+python3 -m tools.evidence.cli create ./artifacts ./manifest.json audit.log screenshot.png
+python3 -m tools.evidence.cli verify ./artifacts ./manifest.json
+python3 -m unittest -v test_evidence
+```
+
+Pass file names directly within the evidence directory; nested paths and
+symlinked artifacts are not accepted. Creation won't overwrite an existing
+manifest. Verification exits `0` if all files match, `1` if any file doesn't
+match or can't be read, and `2` on invalid input or an operational error.
+Keep the baseline manifest in trusted storage. An unsigned manifest does not
+prove who collected the files or protect against replacement of both the
+artifacts and the manifest.
+
 ## Table of Contents
 
 1. [Reconnaissance Tools](#reconnaissance-tools)
