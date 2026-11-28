@@ -6,38 +6,52 @@ import os
 import sys
 from pathlib import Path
 
-from . import manifest
+from . import manifest as orion_manifest
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description='Create or verify local evidence manifests')
-    sub = parser.add_subparsers(dest='action', required=True)
-    for action in ('create', 'verify'):
-        cmd = sub.add_parser(action)
-        cmd.add_argument('directory', type=Path)
-        cmd.add_argument('manifest', type=Path)
-        if action == 'create':
-            cmd.add_argument('files', nargs='+', help='Names of files directly in directory')
-    args = parser.parse_args(argv)
+def _orion_parser():
+    orion_parser = argparse.ArgumentParser(description='Create or verify local evidence manifests')
+    orion_commands = orion_parser.add_subparsers(dest='action', required=True)
+    for orion_action in ('create', 'verify'):
+        orion_command = orion_commands.add_parser(orion_action)
+        orion_command.add_argument('directory', type=Path)
+        orion_command.add_argument('manifest', type=Path)
+        if orion_action == 'create':
+            orion_command.add_argument('files', nargs='+', help='Names of files directly in directory')
+    return orion_parser
+
+
+def _orion_create(orion_root_fd, orion_path, orion_names):
+    orion_payload = json.dumps(orion_manifest.create(orion_root_fd, orion_names), indent=2) + '\n'
+    orion_output_fd = os.open(orion_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(orion_output_fd, 'w', encoding='utf-8') as orion_output:
+        orion_output.write(orion_payload)
+    print(f'Created {str(orion_path)!r}')
+    return 0
+
+
+def _orion_verify(orion_root_fd, orion_path):
+    orion_payload = json.loads(orion_path.read_text(encoding='utf-8'))
+    orion_status = 0
+    for orion_name, orion_state in orion_manifest.verify(orion_root_fd, orion_payload):
+        print(f'{orion_state}: {orion_name!r}')
+        if orion_state != 'ok':
+            orion_status = 1
+    return orion_status
+
+
+def main(orion_argv=None):
+    orion_args = _orion_parser().parse_args(orion_argv)
     try:
-        fd = os.open(args.directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        orion_root_fd = os.open(orion_args.directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         try:
-            if args.action == 'create':
-                payload = json.dumps(manifest.create(fd, args.files), indent=2) + '\n'
-                out = os.open(args.manifest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-                with os.fdopen(out, 'w', encoding='utf-8') as stream:
-                    stream.write(payload)
-                print(f'Created {str(args.manifest)!r}')
-                return 0
-            payload = json.loads(args.manifest.read_text(encoding='utf-8'))
-            results = manifest.verify(fd, payload)
-            for name, state in results:
-                print(f'{state}: {name!r}')
-            return int(any(state != 'ok' for _, state in results))
+            if orion_args.action == 'create':
+                return _orion_create(orion_root_fd, orion_args.manifest, orion_args.files)
+            return _orion_verify(orion_root_fd, orion_args.manifest)
         finally:
-            os.close(fd)
-    except (OSError, ValueError, RecursionError) as error:
-        print(f'Evidence error: {str(error)!r}', file=sys.stderr)
+            os.close(orion_root_fd)
+    except (OSError, ValueError, RecursionError) as orion_error:
+        print(f'Evidence error: {str(orion_error)!r}', file=sys.stderr)
         return 2
 
 
