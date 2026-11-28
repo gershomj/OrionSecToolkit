@@ -14,6 +14,9 @@ Python 3.11 or newer is supported. There are no third-party runtime dependencies
 - `inventory BEFORE AFTER`: Compare JSON exports keyed by asset ID.
 - `recon BASELINE OBSERVED`: Review gaps between the asset register and a saved observation export.
 - `report FILE`: Summarize the `severity` field in a JSON array of findings.
+- `shield PACKAGES ADVISORIES`: OrionShield, a read-only exact-version comparison of local exports.
+- `logger FILE`: OrionLogger, a UTC timeline for incident events supplied as JSON Lines.
+- `visualizer FILE`: OrionVisualizer, a graph of explicitly declared links in an asset export.
 - `evidence create` / `evidence verify`: Manage hashes for collected evidence. Requires POSIX directory-relative and no-follow file operations.
 
 For scriptable JSON output, run a command directly, e.g.
@@ -60,6 +63,16 @@ the inventory has no gaps. Exit 2 means input could not be processed.
 Design references: [CIS Controls v8.1, Control 1](https://www.cisecurity.org/controls/cis-controls-navigator)
 and [NIST CSF 2.0, Asset Management](https://doi.org/10.6028/NIST.CSWP.29).
 These references inform the checks; the tool does not certify compliance.
+
+### Operations tools
+
+Each file is limited to 16 MiB. These commands read local files and return JSON.
+
+- **OrionShield:** `python -m orionsec shield packages.json advisories.json --detail`. Package example: `[{"ecosystem":"pypi","name":"demo","version":"1.0"}]`. Advisory example: `[{"ecosystem":"pypi","name":"demo","id":"DEMO-1","versions":["1.0"]}]`. Use the same canonical package naming and versions in both exports. Matches are exact, not version ranges. No system inspection, network requests, or patches. No match does not imply a package is safe.
+- **OrionLogger:** `python -m orionsec logger events.jsonl --detail`. Each line is an object such as `{"timestamp":"2025-01-01T04:20:00+01:00","event":"Reviewed audit report"}`. Requires timezone-aware timestamps, sorts them in UTC and reports rejected line numbers. Event labels appear in the output; review them before sharing.
+- **OrionVisualizer:** `python -m orionsec visualizer map.json --detail`. Example: `{"edge":{"links":["db"]},"db":{}}`. Emits a deduplicated directed edge list, unresolved references, and a Graphviz DOT string in `detail.dot`. Links come only from the input, not inferred reachability.
+
+## Historical roadmap (not shipped)
 
 A self-developed collection of tools for OSINT, Reconnaissance, Exploitation, Defense, Reporting, Networking, Cryptography and Web Application Exploits. Each tool is aimed to be comprehensive and is being activity developed.
 
@@ -228,4 +241,4 @@ Log and organize incident details for future analysis, reporting, and compliance
 
 ## Installation
 
-**Coming Soon...**
+For the shipped CLI, see [Run the defensive CLI](#run-the-defensive-cli).

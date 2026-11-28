@@ -5,6 +5,7 @@ import os
 import sys
 
 from . import offline as orion_offline
+from .operations import orion_logger, orion_shield, orion_visualizer
 from .recon import orion_recon
 
 # Each argument specifies its CLI spelling, its prompt, and whether it is optional.
@@ -23,6 +24,12 @@ _ORION_CATALOG = {
                   (('before', 'Before export path', False), ('after', 'After export path', False))),
     'recon': ('Reconcile an asset register with a saved observation export', orion_recon,
               (('baseline', 'Asset register path', False), ('observed', 'Observation export path', False))),
+    'shield': ('Match an installed-package export to supplied advisories', orion_shield,
+               (('packages', 'Package export path', False), ('advisories', 'Advisory export path', False))),
+    'logger': ('Normalize an incident event export to a UTC timeline', orion_logger,
+               (('file', 'Event JSON Lines export path', False),)),
+    'visualizer': ('Draw declared links from a local asset export', orion_visualizer,
+                   (('file', 'Asset topology export path', False),)),
 }
 
 
