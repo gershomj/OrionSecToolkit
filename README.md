@@ -1,4 +1,25 @@
 # OrionSecToolkit
+
+## Run the defensive CLI
+
+From the repository root, run `python -m orionsec menu`. On systems where
+Python is named `python3`, use `python3`; on Windows, `py -3` also works.
+Python 3.9 or newer is required. There are no third-party runtime dependencies.
+
+- `list`: Show commands and platform availability.
+- `hash FILE [--expect SHA256]`: Calculate or verify a file checksum.
+- `cidr NETWORK [ADDRESS]`: Calculate IPv4 or IPv6 subnet bounds and membership offline.
+- `headers FILE`: Flag absent security headers in a saved response header block. This is a checklist, not a security verdict.
+- `sentinel FILE`: Tally the `level` field and malformed lines in a JSON Lines export.
+- `inventory BEFORE AFTER`: Compare JSON exports keyed by asset ID.
+- `report FILE`: Summarize the `severity` field in a JSON array of findings.
+- `evidence create` / `evidence verify`: Manage hashes for collected evidence. Requires POSIX directory-relative and no-follow file operations.
+
+For scriptable JSON output, run a command directly, e.g.
+`python -m orionsec cidr 192.0.2.0/24 192.0.2.5`. The file-analysis commands
+read only operator-supplied input. They do not scan hosts, run attacks, or send
+data anywhere. The historical roadmap below is not a list of shipped commands.
+
 A self-developed collection of tools for OSINT, Reconnaissance, Exploitation, Defense, Reporting, Networking, Cryptography and Web Application Exploits. Each tool is aimed to be comprehensive and is being activity developed.
 
 This suite of tools is ideal for penetration testers, ethical hackers, and cybersecurity professionals aiming to secure their networks, identify vulnerabilities, and enhance the overall security posture of their systems.
