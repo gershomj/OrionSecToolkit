@@ -1,41 +1,33 @@
 """Shared registry for the command-line and interactive interfaces."""
 import argparse
-import json
-import os
 import sys
 
-from . import offline as orion_offline
-from .operations import orion_logger, orion_shield, orion_visualizer
-from .recon import orion_recon
+from .command import configure_tool, dispatch_tool
+from tools import orion_evidence
+from tools import orion_hash
+from tools import orion_cidr
+from tools import orion_headers
+from tools import orion_sentinel
+from tools import orion_report
+from tools import orion_inventory
+from tools import orion_recon
+from tools import orion_shield
+from tools import orion_logger
+from tools import orion_visualizer
 
-# Each argument specifies its CLI spelling, its prompt, and whether it is optional.
+
 _ORION_CATALOG = {
-    'hash': ('Calculate or verify SHA-256', orion_offline.orion_hash,
-             (('file', 'File path', False), ('--expect', 'Expected SHA-256 (optional)', True))),
-    'cidr': ('Calculate IPv4/IPv6 subnet bounds', orion_offline.orion_cidr,
-             (('network', 'CIDR network', False), ('address', 'Address to check (optional)', True))),
-    'headers': ('Review a saved HTTP header block', orion_offline.orion_headers,
-                (('file', 'Header export path', False),)),
-    'sentinel': ('Summarize levels in a JSON Lines log', orion_offline.orion_sentinel,
-                 (('file', 'JSON Lines log path', False),)),
-    'report': ('Summarize findings by severity', orion_offline.orion_report,
-               (('file', 'Findings JSON path', False),)),
-    'inventory': ('Compare two asset inventories', orion_offline.orion_inventory,
-                  (('before', 'Before export path', False), ('after', 'After export path', False))),
-    'recon': ('Reconcile an asset register with a saved observation export', orion_recon,
-              (('baseline', 'Asset register path', False), ('observed', 'Observation export path', False))),
-    'shield': ('Match an installed-package export to supplied advisories', orion_shield,
-               (('packages', 'Package export path', False), ('advisories', 'Advisory export path', False))),
-    'logger': ('Normalize an incident event export to a UTC timeline', orion_logger,
-               (('file', 'Event JSON Lines export path', False),)),
-    'visualizer': ('Draw declared links from a local asset export', orion_visualizer,
-                   (('file', 'Asset topology export path', False),)),
+    'hash': orion_hash.ORION_SPEC,
+    'cidr': orion_cidr.ORION_SPEC,
+    'headers': orion_headers.ORION_SPEC,
+    'sentinel': orion_sentinel.ORION_SPEC,
+    'report': orion_report.ORION_SPEC,
+    'inventory': orion_inventory.ORION_SPEC,
+    'recon': orion_recon.ORION_SPEC,
+    'shield': orion_shield.ORION_SPEC,
+    'logger': orion_logger.ORION_SPEC,
+    'visualizer': orion_visualizer.ORION_SPEC,
 }
-
-
-def _orion_evidence_available():
-    return (hasattr(os, 'O_NOFOLLOW') and hasattr(os, 'O_DIRECTORY')
-            and os.open in os.supports_dir_fd)
 
 
 def _orion_parser():
@@ -46,36 +38,22 @@ def _orion_parser():
     orion_subcommands.add_parser('evidence', help='Create or verify an evidence manifest (supported POSIX systems)')
     for orion_name, (orion_label, _, orion_fields) in _ORION_CATALOG.items():
         orion_command = orion_subcommands.add_parser(orion_name, help=orion_label, description=orion_label)
-        orion_command.add_argument('--detail', action='store_true', help='Include detailed analysis')
-        for orion_flag, orion_prompt, orion_optional in orion_fields:
-            if orion_optional and not orion_flag.startswith('--'):
-                orion_command.add_argument(orion_flag, help=orion_prompt, nargs='?')
-            else:
-                orion_command.add_argument(orion_flag, help=orion_prompt)
+        configure_tool(orion_command, orion_fields)
     return orion_parser
-
-
-def _orion_evidence(orion_args):
-    if not _orion_evidence_available():
-        print('Evidence requires a platform with directory-relative, no-follow file operations. The other tools remain available.', file=sys.stderr)
-        return 2
-    from tools.evidence.cli import main as orion_evidence_main
-
-    return orion_evidence_main(orion_args)
 
 
 def _orion_list():
     for orion_name, (orion_label, _, _) in _ORION_CATALOG.items():
         print(f'{orion_name}: {orion_label}')
-    print('evidence: Create or verify an evidence manifest' + ('' if _orion_evidence_available() else ' (unavailable on this OS)'))
+    print(f'evidence: {orion_evidence.ORION_LABEL}' + ('' if orion_evidence.available() else ' (unavailable on this OS)'))
 
 
 def _orion_menu(orion_parser):
-    orion_names = tuple(_ORION_CATALOG) + (('evidence',) if _orion_evidence_available() else ())
+    orion_names = tuple(_ORION_CATALOG) + (('evidence',) if orion_evidence.available() else ())
     while True:
         print('\nOrionSecToolkit')
         for orion_index, orion_name in enumerate(orion_names, 1):
-            orion_label = 'Create or verify an evidence manifest' if orion_name == 'evidence' else _ORION_CATALOG[orion_name][0]
+            orion_label = orion_evidence.ORION_LABEL if orion_name == 'evidence' else _ORION_CATALOG[orion_name][0]
             print(f'{orion_index}. {orion_name}: {orion_label}')
         print('0. Exit')
         orion_choice = input('Select a tool: ').strip()
@@ -101,7 +79,7 @@ def _orion_menu(orion_parser):
                     print('At least one artifact is required.', file=sys.stderr)
                     continue
             try:
-                _orion_evidence(orion_args if orion_action == 'create' else [*orion_args, '--detail'])
+                orion_evidence.main(orion_args if orion_action == 'create' else [*orion_args, '--detail'])
             except SystemExit:
                 pass
             continue
@@ -118,23 +96,14 @@ def _orion_menu(orion_parser):
 
 
 def _orion_dispatch(orion_args):
-    _, orion_handler, orion_fields = _ORION_CATALOG[orion_args.command]
-    try:
-        orion_result, orion_status = orion_handler(*(getattr(orion_args, orion_flag.lstrip('-'))
-                                                     for orion_flag, _, _ in orion_fields),
-                                                   orion_detail=orion_args.detail)
-    except (OSError, ValueError, RecursionError) as orion_error:
-        print(f'Orion error: {str(orion_error)!r}', file=sys.stderr)
-        return 2
-    print(json.dumps(orion_result, indent=2, sort_keys=True))
-    return orion_status
+    return dispatch_tool(_ORION_CATALOG[orion_args.command], orion_args)
 
 
 def main(orion_argv=None):
     orion_argv = list(sys.argv[1:] if orion_argv is None else orion_argv)
     orion_parser = _orion_parser()
     if orion_argv[:1] == ['evidence']:
-        return _orion_evidence(orion_argv[1:])
+        return orion_evidence.main(orion_argv[1:])
     orion_args = orion_parser.parse_args(orion_argv)
     if orion_args.command == 'list':
         _orion_list()

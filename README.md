@@ -2,9 +2,26 @@
 
 ## Run the defensive CLI
 
-From the repository root, run `python -m orionsec menu`. On systems where
+From the repository root, run `python main.py` or `python -m orionsec menu`. On systems where
 Python is named `python3`, use `python3`; on Windows, `py -3` also works.
 Python 3.11 or newer is supported. There are no third-party runtime dependencies.
+
+Every tool has a directly runnable script under `tools/`. The launcher uses
+the same implementations rather than maintaining copies. For example:
+
+```sh
+python main.py list
+python main.py cidr 192.0.2.0/24 --detail
+python tools/orion_cidr.py 192.0.2.0/24 --detail
+python tools/orion_evidence.py --help
+```
+
+The script names are `orion_hash.py`, `orion_cidr.py`, `orion_headers.py`,
+`orion_sentinel.py`, `orion_report.py`, `orion_inventory.py`, `orion_recon.py`,
+`orion_shield.py`, `orion_logger.py`, `orion_visualizer.py`, and
+`orion_evidence.py`. Keep the repository together: these scripts share
+argument handling and input helpers. Relative input paths resolve from your
+current working directory, not from the script directory.
 
 - `list`: Show commands and platform availability.
 - `hash FILE [--expect SHA256]`: Calculate or verify a file checksum.

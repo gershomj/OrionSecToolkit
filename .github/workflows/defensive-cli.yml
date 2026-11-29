@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m unittest -v test_orion_cli test_orion_detail test_orion_recon test_orion_operations
+      - run: python -m unittest -v test_orion_cli test_orion_detail test_orion_recon test_orion_operations test_orion_scripts
       - if: runner.os != 'Windows'
         run: python -m unittest -v test_evidence
       - run: python -m orionsec list
